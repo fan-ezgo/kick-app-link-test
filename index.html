@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Kick app link test</title>
+<style>
+  body { font: 16px/1.45 -apple-system, system-ui, sans-serif; margin: 0; padding: 16px; background: #0b0e0f; color: #eee; }
+  h1 { font-size: 18px; margin: 0 0 8px; }
+  p { color: #bbb; font-size: 14px; }
+  .mono { font: 12px/1.35 ui-monospace, Menlo, monospace; word-break: break-all; white-space: pre-wrap; background: #1a1d1f; padding: 8px; border-radius: 6px; margin: 8px 0; }
+</style>
+</head>
+<body>
+<h1>Kick app link test</h1>
+<p id="status"></p>
+<div class="mono" id="ua"></div>
+<div class="mono" id="log"></div>
+<script>
+  const EXPIRES_AT = new Date("2026-12-04T05:51:00Z");
+  const slug = new URLSearchParams(location.search).get("slug") || "westcol";
+  const target = `kick://kick.com/${encodeURIComponent(slug)}`;
+  const start = performance.now();
+
+  const statusEl = document.getElementById("status");
+  const logEl = document.getElementById("log");
+  const log = (message) => {
+    logEl.textContent += `${new Date().toISOString().slice(11, 23)} +${Math.round(performance.now() - start)}ms ${message}\n`;
+  };
+
+  document.getElementById("ua").textContent = navigator.userAgent;
+
+  if (Date.now() >= EXPIRES_AT.getTime()) {
+    statusEl.textContent = `This test page expired on ${EXPIRES_AT.toISOString()}.`;
+  } else {
+    statusEl.textContent = `Opening ${target} in 1 second. This page stops working on ${EXPIRES_AT.toISOString()}.`;
+    document.addEventListener("visibilitychange", () => log(`visibility ${document.visibilityState}`));
+    window.addEventListener("pagehide", () => log("pagehide"));
+    log("loaded");
+    setTimeout(() => {
+      log("attempt");
+      location.href = target;
+    }, 1000);
+    setTimeout(() => log(`still here, visibility ${document.visibilityState}`), 3500);
+  }
+</script>
+</body>
+</html>
