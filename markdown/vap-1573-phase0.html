@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VAP-1573 phase 0</title>
+<style>
+  body { font: 16px/1.4 -apple-system, system-ui, sans-serif; margin: 0; padding: 16px; background: #0b0e0f; color: #eee; }
+  h1 { font-size: 18px; margin: 0 0 4px; }
+  h2 { font-size: 15px; margin: 22px 0 4px; color: #53fc18; }
+  p { margin: 4px 0 8px; color: #bbb; font-size: 14px; }
+  .mono { font: 12px/1.35 ui-monospace, Menlo, monospace; word-break: break-all; background: #1a1d1f; padding: 8px; border-radius: 6px; white-space: pre-wrap; }
+  .case { display: block; box-sizing: border-box; width: 100%; padding: 12px; margin: 8px 0; background: #1f2326; border: 0; border-radius: 8px; color: #fff; text-align: left; text-decoration: none; font: inherit; }
+  .case small { display: block; margin-top: 4px; color: #8a9499; font: 11px/1.3 ui-monospace, Menlo, monospace; word-break: break-all; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 8px 0; }
+  .row button, .row select, .row input { font: inherit; padding: 8px 10px; border-radius: 8px; border: 0; background: #2a2f33; color: #fff; }
+  #log { min-height: 80px; }
+</style>
+</head>
+<body>
+<h1>VAP-1573 phase 0 <span id="version"></span></h1>
+<p>Open this page from an Instagram DM. Tap one case, come back to Instagram, and the log keeps what happened, including after the page reloads. When you finish, tap "Copy report" and paste it in the chat.</p>
+<div class="mono" id="env"></div>
+<div class="row">
+  <label>slug <input id="slug" size="10"></label>
+  <label>other slug <input id="slug2" size="10"></label>
+</div>
+
+<h2>U. Universal link from another domain</h2>
+<p>Decides whether the bilibili approach can work. Run with Kick installed.</p>
+<div id="universal"></div>
+
+<h2>S. Landing page sends you to the App Store</h2>
+<p>Imitates bilibili's "not installed" path. Each case loads a page on this domain that leaves for the App Store straight away.</p>
+<div id="store"></div>
+
+<h2>H. Custom scheme with App Store fallback</h2>
+<p>The Phase 1 button. Run 5 times with Kick installed, then 3 times without it.</p>
+<div class="row">
+  <label>fallback after
+    <select id="timeout">
+      <option value="0">never</option>
+      <option value="1000">1000 ms</option>
+      <option value="1500">1500 ms</option>
+      <option value="2000" selected>2000 ms</option>
+      <option value="2500">2500 ms</option>
+    </select>
+  </label>
+</div>
+<div id="handoff"></div>
+<div class="mono" id="stats"></div>
+
+<h2>R. App navigation while a screen is open</h2>
+<p>Checks the app's same-route bug. Put the Kick app on the screen named in each case first, then come back here and tap.</p>
+<div id="route"></div>
+
+<h2>Event log</h2>
+<div class="row">
+  <button id="copy">Copy report</button>
+  <button id="clear">Clear log</button>
+</div>
+<textarea id="copybox" style="position:absolute;left:-9999px"></textarea>
+<div class="mono" id="log"></div>
+
+<script>
+  const VERSION = "p0-v1";
+  const APP_STORE_ITMS = "itms-apps://apps.apple.com/app/id6446202561";
+  const LOG_KEY = "vap1573.p0.log";
+  const HANDOFF_KEY = "vap1573.p0.handoffs";
+  const TAP_KEY = "vap1573.p0.tap";
+  const VISITS_SESSION_KEY = "vap1573.p0.visits";
+  const VISITS_LOCAL_KEY = "vap1573.p0.visits";
+
+  const params = new URLSearchParams(location.search);
+  const slugInput = document.getElementById("slug");
+  const slug2Input = document.getElementById("slug2");
+  slugInput.value = params.get("slug") || "westcol";
+  slug2Input.value = params.get("slug2") || "xqc";
+  const slug = () => slugInput.value.trim() || "westcol";
+  const slug2 = () => slug2Input.value.trim() || "xqc";
+
+  const readJson = (storage, key, fallback) => {
+    try { return JSON.parse(storage.getItem(key)) ?? fallback; } catch { return fallback; }
+  };
+  const writeJson = (storage, key, value) => {
+    try { storage.setItem(key, JSON.stringify(value)); } catch {}
+  };
+
+  const logEl = document.getElementById("log");
+  const renderLog = () => { logEl.textContent = readJson(localStorage, LOG_KEY, []).join("\n"); };
+  const log = (message) => {
+    const tap = readJson(sessionStorage, TAP_KEY, null);
+    const since = tap ? ` (+${Date.now() - tap.at}ms after ${tap.id})` : "";
+    const lines = readJson(localStorage, LOG_KEY, []);
+    lines.push(`${new Date().toISOString().slice(11, 23)} ${message}${since}`);
+    writeJson(localStorage, LOG_KEY, lines.slice(-300));
+    renderLog();
+  };
+
+  const sessionVisits = readJson(sessionStorage, VISITS_SESSION_KEY, 0) + 1;
+  const localVisits = readJson(localStorage, VISITS_LOCAL_KEY, 0) + 1;
+  writeJson(sessionStorage, VISITS_SESSION_KEY, sessionVisits);
+  writeJson(localStorage, VISITS_LOCAL_KEY, localVisits);
+
+  const ua = navigator.userAgent;
+  const inApp = /Instagram|FBAN|FBAV|FB_IAB|musical_ly|trill|BytedanceWebview|TikTok/i.exec(ua);
+  document.getElementById("version").textContent = VERSION;
+  const envText = () => [
+    `host: ${location.host}`,
+    `in-app token: ${inApp ? inApp[0] : "none"}`,
+    `ua-parser browser: ${window.__uaParsed || "loading"}`,
+    `sessionStorage visits: ${sessionVisits}, localStorage visits: ${localVisits}`,
+    `ua: ${ua}`,
+  ].join("\n");
+  const renderEnv = () => { document.getElementById("env").textContent = envText(); };
+  renderEnv();
+
+  import("https://cdn.jsdelivr.net/npm/ua-parser-js@2.0.9/+esm")
+    .then(({ UAParser }) => {
+      const b = new UAParser(ua).getBrowser();
+      window.__uaParsed = `name=${b.name} type=${b.type}`;
+    })
+    .catch((error) => { window.__uaParsed = `failed to load (${error.message})`; })
+    .finally(renderEnv);
+
+  const markTap = (id) => {
+    writeJson(sessionStorage, TAP_KEY, { id, at: Date.now() });
+    log(`tap ${id}`);
+  };
+
+  const render = (containerId, list) => {
+    const container = document.getElementById(containerId);
+    for (const c of list) {
+      const el = document.createElement(c.href ? "a" : "button");
+      el.className = "case";
+      const target = () => (c.href || c.assign || c.describe)();
+      el.innerHTML = `<strong>${c.id}</strong> ${c.label}<small></small>`;
+      const refresh = () => {
+        el.querySelector("small").textContent = target();
+        if (c.href) el.href = c.href();
+      };
+      refresh();
+      slugInput.addEventListener("input", refresh);
+      slug2Input.addEventListener("input", refresh);
+      el.addEventListener("click", () => {
+        markTap(c.id);
+        if (c.assign) location.href = c.assign();
+        if (c.run) c.run(c.id);
+      });
+      container.appendChild(el);
+    }
+  };
+
+  const landing = (to, when) => new URL(`vap-1573-store.html?to=${to}&when=${when}`, location.href).href;
+
+  render("universal", [
+    { id: "U1", label: "Link tap to https://kick.com", href: () => `https://kick.com/${slug()}` },
+    { id: "U2", label: "location.href on tap, bilibili's method", assign: () => `https://kick.com/${slug()}` },
+  ]);
+
+  render("store", [
+    { id: "S1", label: "Landing page, itms-apps:// at once", href: () => landing("itms", "now") },
+    { id: "S2", label: "Landing page, https://apps.apple.com at once, bilibili's method", href: () => landing("https", "now") },
+    { id: "S3", label: "Landing page, itms-apps:// after the load event", href: () => landing("itms", "load") },
+  ]);
+
+  const recordHandoff = (ms) => {
+    const list = readJson(localStorage, HANDOFF_KEY, []);
+    list.push(ms);
+    writeJson(localStorage, HANDOFF_KEY, list.slice(-50));
+    renderStats();
+  };
+  const renderStats = () => {
+    const list = readJson(localStorage, HANDOFF_KEY, []);
+    if (list.length === 0) {
+      document.getElementById("stats").textContent = "handoff times: none yet";
+      return;
+    }
+    const sorted = [...list].sort((a, b) => a - b);
+    const median = sorted[Math.floor(sorted.length / 2)];
+    document.getElementById("stats").textContent =
+      `handoff times (ms, tap to page hidden): ${list.join(", ")}\nmin ${sorted[0]}, median ${median}, max ${sorted[sorted.length - 1]}`;
+  };
+  renderStats();
+
+  const tryThenFallback = (id) => {
+    const timeout = Number(document.getElementById("timeout").value);
+    const startedAt = Date.now();
+    let hasLeft = false;
+    const onVisibility = () => {
+      if (document.visibilityState !== "hidden" || hasLeft) return;
+      hasLeft = true;
+      recordHandoff(Date.now() - startedAt);
+    };
+    const onPageHide = () => {
+      if (hasLeft) return;
+      hasLeft = true;
+      recordHandoff(Date.now() - startedAt);
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("pagehide", onPageHide);
+    location.href = `kick://kick.com/${slug()}`;
+    if (timeout === 0) return;
+    setTimeout(() => {
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("pagehide", onPageHide);
+      if (hasLeft) {
+        log(`${id} page left before ${timeout}ms, no fallback`);
+        return;
+      }
+      log(`${id} page still in front after ${timeout}ms, going to App Store`);
+      location.href = APP_STORE_ITMS;
+    }, timeout);
+  };
+
+  render("handoff", [
+    { id: "H1", label: "Open kick://, App Store if still here", describe: () => `kick://kick.com/${slug()}, then ${APP_STORE_ITMS}`, run: tryThenFallback },
+  ]);
+
+  render("route", [
+    { id: "R1", label: "Kick app on the Home tab, open kick://", href: () => `kick://kick.com/${slug()}` },
+    { id: "R2", label: "Kick app on the Home tab, open https", href: () => `https://kick.com/${slug()}` },
+    { id: "R3", label: "Kick app on another channel, open kick:// for the other slug", href: () => `kick://kick.com/${slug2()}` },
+    { id: "R4", label: "Kick app on another channel, open https for the other slug", href: () => `https://kick.com/${slug2()}` },
+  ]);
+
+  document.addEventListener("visibilitychange", () => log(`visibility ${document.visibilityState}`));
+  window.addEventListener("pagehide", () => log("pagehide"));
+  window.addEventListener("pageshow", (event) => log(`pageshow persisted=${event.persisted}`));
+  window.addEventListener("blur", () => log("blur"));
+  window.addEventListener("focus", () => log("focus"));
+
+  document.getElementById("clear").addEventListener("click", () => {
+    writeJson(localStorage, LOG_KEY, []);
+    writeJson(localStorage, HANDOFF_KEY, []);
+    sessionStorage.removeItem(TAP_KEY);
+    renderLog();
+    renderStats();
+  });
+
+  document.getElementById("copy").addEventListener("click", async () => {
+    const report = `${envText()}\n\n${document.getElementById("stats").textContent}\n\n${logEl.textContent}`;
+    try {
+      await navigator.clipboard.writeText(report);
+      log("report copied");
+    } catch {
+      const box = document.getElementById("copybox");
+      box.value = report;
+      box.select();
+      log(document.execCommand("copy") ? "report copied (fallback)" : "copy failed, screenshot instead");
+    }
+  });
+
+  log(`loaded ${VERSION} slug=${slug()} sessionVisits=${sessionVisits}`);
+</script>
+</body>
+</html>
