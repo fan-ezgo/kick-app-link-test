@@ -14,7 +14,7 @@
 </style>
 </head>
 <body>
-<p>Tap one link at a time. Each one should open the Kick app on the channel straight away.</p>
+<p>Tap one link at a time. Each one should open the Kick app on the channel straight away. Try each with the app closed, and again with it running on another screen.</p>
 <div id="buttons"></div>
 <label for="custom">Any other address</label>
 <input id="custom" type="url" autocapitalize="off" autocorrect="off" spellcheck="false">
@@ -26,6 +26,8 @@
     `https://kick.com/${slug}`,
     `https://www.kick.com/${slug}`,
     `https://link.kick.com/${slug}`,
+    `kick://kick.com/${slug}`,
+    `kick://${slug}`,
   ];
   const container = document.getElementById("buttons");
   for (const url of urls) {
