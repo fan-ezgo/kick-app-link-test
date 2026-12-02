@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VAP-1573 store redirect</title>
+<style>
+  body { font: 16px/1.4 -apple-system, system-ui, sans-serif; margin: 0; padding: 16px; background: #0b0e0f; color: #eee; }
+  a { color: #53fc18; }
+</style>
+<script>
+  (() => {
+    const params = new URLSearchParams(location.search);
+    const target = params.get("to") === "https"
+      ? "https://apps.apple.com/app/id6446202561"
+      : "itms-apps://apps.apple.com/app/id6446202561";
+    const tap = JSON.parse(sessionStorage.getItem("vap1573.p0.tap") || "null");
+    const since = tap ? ` (+${Date.now() - tap.at}ms after ${tap.id})` : "";
+    const log = (message) => {
+      try {
+        const lines = JSON.parse(localStorage.getItem("vap1573.p0.log") || "[]");
+        lines.push(`${new Date().toISOString().slice(11, 23)} store page: ${message}${since}`);
+        localStorage.setItem("vap1573.p0.log", JSON.stringify(lines.slice(-300)));
+      } catch {}
+    };
+    const go = () => {
+      log(`redirecting to ${target}`);
+      location.replace(target);
+    };
+    window.__target = target;
+    if (params.get("when") === "load") {
+      log("waiting for load");
+      window.addEventListener("load", go);
+    } else {
+      go();
+    }
+  })();
+</script>
+</head>
+<body>
+<p>Leaving for the App Store. If nothing happens, <a id="manual">tap here</a>, then go back to the test page.</p>
+<p><a href="vap-1573-phase0.html">Back to the test page</a></p>
+<script>document.getElementById("manual").href = window.__target;</script>
+</body>
+</html>
