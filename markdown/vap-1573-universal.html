@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Open in Kick</title>
+<style>
+  body { font: 16px/1.4 -apple-system, system-ui, sans-serif; margin: 0; padding: 24px 16px; background: #0b0e0f; color: #eee; }
+  a.button { display: block; padding: 16px; border-radius: 12px; background: #53fc18; color: #000; font-weight: 700; text-align: center; text-decoration: none; }
+  p { color: #8a9499; font: 12px/1.35 ui-monospace, Menlo, monospace; word-break: break-all; }
+</style>
+</head>
+<body>
+<a class="button" id="open">Stream Now in App</a>
+<p id="target"></p>
+<script>
+  const slug = new URLSearchParams(location.search).get("slug") || "westcol";
+  const url = `https://kick.com/${encodeURIComponent(slug)}`;
+  document.getElementById("open").href = url;
+  document.getElementById("target").textContent = url;
+</script>
+</body>
+</html>
