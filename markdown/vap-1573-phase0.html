@@ -63,7 +63,7 @@
 <div class="mono" id="log"></div>
 
 <script>
-  const VERSION = "p0-v2";
+  const VERSION = "p0-v3";
   const APP_STORE_ITMS = "itms-apps://apps.apple.com/app/id6446202561";
   const LOG_KEY = "vap1573.p0.log";
   const HANDOFF_KEY = "vap1573.p0.handoffs";
@@ -110,6 +110,11 @@
   const cookieVisits = readCookieVisits() + 1;
   document.cookie = `${COOKIE_VISITS_KEY}=${cookieVisits}; max-age=3600; path=/; SameSite=Lax; Secure`;
 
+  const SESSION_COOKIE_VISITS_KEY = "vap1573_p0_session_visits";
+  const sessionCookieMatch = document.cookie.match(new RegExp(`(?:^|; )${SESSION_COOKIE_VISITS_KEY}=(\\d+)`));
+  const sessionCookieVisits = (sessionCookieMatch ? Number(sessionCookieMatch[1]) : 0) + 1;
+  document.cookie = `${SESSION_COOKIE_VISITS_KEY}=${sessionCookieVisits}; path=/; SameSite=Lax; Secure`;
+
   const ua = navigator.userAgent;
   const inApp = /Instagram|FBAN|FBAV|FB_IAB|musical_ly|trill|BytedanceWebview|TikTok/i.exec(ua);
   document.getElementById("version").textContent = VERSION;
@@ -117,7 +122,7 @@
     `host: ${location.host}`,
     `in-app token: ${inApp ? inApp[0] : "none"}`,
     `ua-parser browser: ${window.__uaParsed || "loading"}`,
-    `sessionStorage visits: ${sessionVisits}, localStorage visits: ${localVisits}, cookie visits (1 h expiry): ${cookieVisits}`,
+    `sessionStorage visits: ${sessionVisits}, localStorage visits: ${localVisits}, cookie visits (1 h expiry): ${cookieVisits}, session cookie visits (no expiry): ${sessionCookieVisits}`,
     `ua: ${ua}`,
   ].join("\n");
   const renderEnv = () => { document.getElementById("env").textContent = envText(); };
