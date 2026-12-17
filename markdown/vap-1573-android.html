@@ -70,6 +70,7 @@
     { label: "8. open-stream.kick.com link that opens candidate 1 instead", href: `https://open-stream.kick.com/${slug}`, intercept: intentKick },
     { label: "9. Candidate 7, then the download page after 0.5 s", href: `https://open-stream.kick.com/${slug}`, intercept: intentHttps, thenAfterMs: 500 },
     { label: "10. Candidate 7, then the download page at once", href: `https://open-stream.kick.com/${slug}`, intercept: intentHttps, thenAfterMs: 0 },
+    { label: "11. Candidate 7, then the download page unless the page loses focus or hides within 1.5 s", href: `https://open-stream.kick.com/${slug}`, intercept: intentHttps, unlessLeftWithinMs: 1500 },
   ];
   const downloadUrl = "https://about.kick.com/download";
 
@@ -88,6 +89,32 @@
       element.addEventListener("click", (event) => {
         log(`tap: ${candidate.label}`);
         event.preventDefault();
+        if (candidate.unlessLeftWithinMs !== undefined) {
+          let timeoutId;
+          const stop = () => {
+            window.clearTimeout(timeoutId);
+            window.removeEventListener("blur", onLeave);
+            window.removeEventListener("pagehide", onLeave);
+            document.removeEventListener("visibilitychange", onVisibility);
+          };
+          const onLeave = (leave) => {
+            stop();
+            log(`download page cancelled by ${leave.type}`);
+          };
+          const onVisibility = (change) => {
+            if (document.visibilityState === "hidden") onLeave(change);
+          };
+          window.addEventListener("blur", onLeave);
+          window.addEventListener("pagehide", onLeave);
+          document.addEventListener("visibilitychange", onVisibility);
+          window.location.href = candidate.intercept;
+          timeoutId = window.setTimeout(() => {
+            stop();
+            log(`to the download page: still in front after ${candidate.unlessLeftWithinMs}ms`);
+            window.location.href = downloadUrl;
+          }, candidate.unlessLeftWithinMs);
+          return;
+        }
         window.location.href = candidate.intercept;
         if (candidate.thenAfterMs === 0) {
           window.location.href = downloadUrl;
@@ -106,7 +133,9 @@
     url.className = "url";
     url.textContent = candidate.intercept
       ? `link: ${candidate.href}\nopens: ${candidate.intercept}` +
-        (candidate.thenAfterMs === undefined ? "" : `\nthen: ${downloadUrl}`)
+        (candidate.thenAfterMs === undefined && candidate.unlessLeftWithinMs === undefined
+          ? ""
+          : `\nthen: ${downloadUrl}`)
       : candidate.script || candidate.href;
     container.append(element, url);
   }
