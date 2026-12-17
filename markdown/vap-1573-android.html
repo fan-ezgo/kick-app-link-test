@@ -11,13 +11,13 @@
   p { margin: 0 0 12px; color: #bbb; font-size: 14px; }
   a.button, button.button { display: block; box-sizing: border-box; width: 100%; margin: 0 0 4px; padding: 14px 16px; border: 0; border-radius: 12px; background: #53fc18; color: #000; font: 600 15px/1.3 system-ui, sans-serif; text-align: left; text-decoration: none; }
   a.button.control { background: #2a2f33; color: #fff; }
-  .url { margin: 0 0 14px; font: 12px/1.35 ui-monospace, Menlo, monospace; color: #999; word-break: break-all; }
+  .url { margin: 0 0 14px; font: 12px/1.35 ui-monospace, Menlo, monospace; color: #999; word-break: break-all; white-space: pre-wrap; }
   .mono { font: 12px/1.35 ui-monospace, Menlo, monospace; word-break: break-all; white-space: pre-wrap; background: #1a1d1f; padding: 8px; border-radius: 6px; margin: 8px 0; }
   button.small { padding: 6px 10px; border: 0; border-radius: 6px; background: #2a2f33; color: #fff; font-size: 13px; }
 </style>
 </head>
 <body>
-<p>Open this page from an Instagram DM on Android, then tap one candidate at a time. Note whether the Kick app opens on the channel, the Play Store opens, or nothing happens. Try each with the app installed, then uninstalled.</p>
+<p>Open this page from an Instagram DM on Android, then tap one candidate at a time. Note whether the Kick app opens on the channel, the Play Store opens, or nothing happens. Try each with the app installed, then uninstalled. Candidates 7 and 8 copy as the open-stream.kick.com link: long-press them to check.</p>
 
 <h2>Browser</h2>
 <div class="mono" id="ua"></div>
@@ -66,6 +66,8 @@
     { label: "4. open-stream.kick.com link (control: expect the Play Store)", href: `https://open-stream.kick.com/${slug}`, control: true },
     { label: "5. Candidate 1 from JavaScript on the tap", script: intentKick },
     { label: "6. market:// Play Store link", href: "market://details?id=com.kick.mobile" },
+    { label: "7. open-stream.kick.com link that opens candidate 2 instead", href: `https://open-stream.kick.com/${slug}`, intercept: intentHttps },
+    { label: "8. open-stream.kick.com link that opens candidate 1 instead", href: `https://open-stream.kick.com/${slug}`, intercept: intentKick },
   ];
 
   const container = document.getElementById("candidates");
@@ -78,13 +80,22 @@
         log(`tap: ${candidate.label}`);
         window.location.href = candidate.script;
       });
+    } else if (candidate.intercept) {
+      element.href = candidate.href;
+      element.addEventListener("click", (event) => {
+        log(`tap: ${candidate.label}`);
+        event.preventDefault();
+        window.location.href = candidate.intercept;
+      });
     } else {
       element.href = candidate.href;
       element.addEventListener("click", () => log(`tap: ${candidate.label}`));
     }
     const url = document.createElement("div");
     url.className = "url";
-    url.textContent = candidate.script || candidate.href;
+    url.textContent = candidate.intercept
+      ? `link: ${candidate.href}\nopens: ${candidate.intercept}`
+      : candidate.script || candidate.href;
     container.append(element, url);
   }
 
