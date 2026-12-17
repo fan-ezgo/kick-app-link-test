@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Open in Kick on Android</title>
+<style>
+  body { font: 16px/1.4 system-ui, -apple-system, sans-serif; margin: 0; padding: 24px 16px; background: #0b0e0f; color: #eee; }
+  h2 { font-size: 15px; margin: 20px 0 8px; color: #fff; }
+  p { margin: 0 0 12px; color: #bbb; font-size: 14px; }
+  a.button, button.button { display: block; box-sizing: border-box; width: 100%; margin: 0 0 4px; padding: 14px 16px; border: 0; border-radius: 12px; background: #53fc18; color: #000; font: 600 15px/1.3 system-ui, sans-serif; text-align: left; text-decoration: none; }
+  a.button.control { background: #2a2f33; color: #fff; }
+  .url { margin: 0 0 14px; font: 12px/1.35 ui-monospace, Menlo, monospace; color: #999; word-break: break-all; }
+  .mono { font: 12px/1.35 ui-monospace, Menlo, monospace; word-break: break-all; white-space: pre-wrap; background: #1a1d1f; padding: 8px; border-radius: 6px; margin: 8px 0; }
+  button.small { padding: 6px 10px; border: 0; border-radius: 6px; background: #2a2f33; color: #fff; font-size: 13px; }
+</style>
+</head>
+<body>
+<p>Open this page from an Instagram DM on Android, then tap one candidate at a time. Note whether the Kick app opens on the channel, the Play Store opens, or nothing happens. Try each with the app installed, then uninstalled.</p>
+
+<h2>Browser</h2>
+<div class="mono" id="ua"></div>
+<button class="small" id="copyUa">Copy user agent</button>
+
+<h2>Candidates</h2>
+<div id="candidates"></div>
+
+<h2>Page events after a tap</h2>
+<div class="mono" id="log"></div>
+
+<script>
+  const slug = encodeURIComponent(new URLSearchParams(location.search).get("slug") || "xqc");
+  const playUrl = "https://play.google.com/store/apps/details?id=com.kick.mobile";
+  const fallback = `S.browser_fallback_url=${encodeURIComponent(playUrl)}`;
+  const intentKick = `intent://kick.com/${slug}#Intent;scheme=kick;package=com.kick.mobile;${fallback};end`;
+  const intentHttps = `intent://kick.com/${slug}#Intent;scheme=https;package=com.kick.mobile;${fallback};end`;
+
+  const start = performance.now();
+  const logEl = document.getElementById("log");
+  const log = (message) => {
+    logEl.textContent += `+${Math.round(performance.now() - start)}ms ${message}\n`;
+  };
+
+  const ua = navigator.userAgent;
+  const flags = [
+    /Instagram/.test(ua) && "Instagram",
+    /FB_IAB|FBAN|FBAV/.test(ua) && "Facebook or Messenger",
+    /; wv\)/.test(ua) && "Android WebView",
+    /Android/.test(ua) && "Android",
+  ].filter(Boolean);
+  document.getElementById("ua").textContent = `${ua}\n\nLooks like: ${flags.join(", ") || "none of Instagram, Facebook, WebView"}`;
+  document.getElementById("copyUa").addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(ua);
+      log("user agent copied");
+    } catch {
+      log("copy failed: select the text above instead");
+    }
+  });
+
+  const candidates = [
+    { label: "1. intent:// with scheme=kick and a Play fallback", href: intentKick },
+    { label: "2. intent:// with scheme=https and a Play fallback", href: intentHttps },
+    { label: "3. kick:// link", href: `kick://kick.com/${slug}` },
+    { label: "4. open-stream.kick.com link (control: expect the Play Store)", href: `https://open-stream.kick.com/${slug}`, control: true },
+    { label: "5. Candidate 1 from JavaScript on the tap", script: intentKick },
+    { label: "6. market:// Play Store link", href: "market://details?id=com.kick.mobile" },
+  ];
+
+  const container = document.getElementById("candidates");
+  for (const candidate of candidates) {
+    const element = document.createElement(candidate.script ? "button" : "a");
+    element.className = candidate.control ? "button control" : "button";
+    element.textContent = candidate.label;
+    if (candidate.script) {
+      element.addEventListener("click", () => {
+        log(`tap: ${candidate.label}`);
+        window.location.href = candidate.script;
+      });
+    } else {
+      element.href = candidate.href;
+      element.addEventListener("click", () => log(`tap: ${candidate.label}`));
+    }
+    const url = document.createElement("div");
+    url.className = "url";
+    url.textContent = candidate.script || candidate.href;
+    container.append(element, url);
+  }
+
+  window.addEventListener("blur", () => log("blur"));
+  window.addEventListener("focus", () => log("focus"));
+  window.addEventListener("pagehide", () => log("pagehide"));
+  document.addEventListener("visibilitychange", () => log(`visibilitychange: ${document.visibilityState}`));
+  log("page loaded");
+</script>
+</body>
+</html>
