@@ -68,7 +68,10 @@
     { label: "6. market:// Play Store link", href: "market://details?id=com.kick.mobile" },
     { label: "7. open-stream.kick.com link that opens candidate 2 instead", href: `https://open-stream.kick.com/${slug}`, intercept: intentHttps },
     { label: "8. open-stream.kick.com link that opens candidate 1 instead", href: `https://open-stream.kick.com/${slug}`, intercept: intentKick },
+    { label: "9. Candidate 7, then the download page after 0.5 s", href: `https://open-stream.kick.com/${slug}`, intercept: intentHttps, thenAfterMs: 500 },
+    { label: "10. Candidate 7, then the download page at once", href: `https://open-stream.kick.com/${slug}`, intercept: intentHttps, thenAfterMs: 0 },
   ];
+  const downloadUrl = "https://about.kick.com/download";
 
   const container = document.getElementById("candidates");
   for (const candidate of candidates) {
@@ -86,6 +89,14 @@
         log(`tap: ${candidate.label}`);
         event.preventDefault();
         window.location.href = candidate.intercept;
+        if (candidate.thenAfterMs === 0) {
+          window.location.href = downloadUrl;
+        } else if (candidate.thenAfterMs !== undefined) {
+          setTimeout(() => {
+            log(`to the download page after ${candidate.thenAfterMs}ms`);
+            window.location.href = downloadUrl;
+          }, candidate.thenAfterMs);
+        }
       });
     } else {
       element.href = candidate.href;
@@ -94,7 +105,8 @@
     const url = document.createElement("div");
     url.className = "url";
     url.textContent = candidate.intercept
-      ? `link: ${candidate.href}\nopens: ${candidate.intercept}`
+      ? `link: ${candidate.href}\nopens: ${candidate.intercept}` +
+        (candidate.thenAfterMs === undefined ? "" : `\nthen: ${downloadUrl}`)
       : candidate.script || candidate.href;
     container.append(element, url);
   }
